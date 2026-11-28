@@ -16,7 +16,6 @@ public class ButtonAnimations : MonoBehaviour, IPointerEnterHandler, IPointerExi
     
     public void OnPointerEnter(PointerEventData eventData)
     {
-        Debug.Log("pr");
         anim.SetBool("Pressed",true);
     }
     public void OnPointerExit(PointerEventData eventData)
