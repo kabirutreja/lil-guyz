@@ -65,18 +65,23 @@ public class pressureplate : MonoBehaviour
             {
                 UpdatePlate();
             }
-            sp.sprite = p;
 
         }
-        else
-        {
-            sp.sprite = np;
-        }
+        
     }
     private void UpdatePlate()
     {
         anim.SetBool("Pressed",activeColliders.Count >0);
         animDoor.SetBool("Pressed",activeColliders.Count > 0);
+        if (activeColliders.Count > 0)
+        {
+            
+            sp.sprite = p;
+        }
+        else
+        {
+            sp.sprite = np;
+        }
     }
 
       private void OnPlayerRespawn()
