@@ -5,6 +5,7 @@ using UnityEngine;
 
 public class Recorder : MonoBehaviour
 {
+    
     [Header("Clone Lifetime")]
     //public int maxClones = 10;
     public float baseTime = 10f; // the main one
@@ -22,6 +23,7 @@ public class Recorder : MonoBehaviour
  private List<Recording> recordings;
  private bool isDoingReplay = true;
  [Header("Turn settings")]
+ public float deathAnimDuration = 0.6f;
 public float turnDuration = 10f;
 public float lifetimeStep = 0.5f;
 public int maxRecordings = 10;
@@ -35,6 +37,8 @@ private class ActiveClone
     public Recording recording;
     public float lifetime;
     public float age;
+    public bool dying;
+    public float deathTimer;
 }
  private void Awake()
     {
@@ -160,15 +164,28 @@ private void SpawnClones()
     for (int i = activeClones.Count - 1; i >= 0; i--)
     {
         ActiveClone c = activeClones[i];
-        c.age += Time.fixedDeltaTime;
-
-        c.recording.PlayNextFrame();
-
-        if (c.age >= c.lifetime)
+        if (c.dying)
+        {
+            c.deathTimer += Time.fixedDeltaTime;
+            if (c.deathTimer >= deathAnimDuration)
         {
             c.recording.DestroyReplayObjectIfExists();
             activeClones.RemoveAt(i);
         }
+        continue;
+        }
+        
+
+        c.age += Time.fixedDeltaTime;
+    c.recording.PlayNextFrame();
+    if (c.age >= c.lifetime)
+    {
+        c.dying = true;
+        c.recording.TriggerDeath();
     }
     }
+
+        
+    }
+    
 }

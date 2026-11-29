@@ -1,3 +1,4 @@
+
 using System.Threading;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,21 +73,24 @@ public class PlayerReplayObject : ReplayObject
     }
     public override void SetDataForFrame(ReplayData data)
     {
-        if (isDead)
+        PlayerReplayData playerData = data as PlayerReplayData;
+
+        if (playerData == null)
         {
             return;
         }
-        PlayerReplayData playerData = (PlayerReplayData) data;
-        this.transform.position = playerData.position;
+        transform.position = playerData.position;
+        
         anim.SetFloat("Speed", playerData.movement.magnitude);
-        if (playerData.deathThisFrame)
-        {
-            DieEarly();
 
-        }
-        Vector3 scaler = this.transform.localScale;
+        //if (playerData.deathThisFrame)
+        //{
+        //    DieEarly();
+
+        //}
+        Vector3 scaler = transform.localScale;
         scaler.x = Mathf.Abs(scaler.x) * (playerData.facingRight ? 1f : -1f);
-        this.transform.localScale = scaler;
+        transform.localScale = scaler;
     }
    
 }

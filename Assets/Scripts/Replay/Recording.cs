@@ -1,5 +1,4 @@
 
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,29 +20,33 @@ public class Recording
 
     public bool PlayNextFrame()
     {
-        if (replayObject == null)
+        if (replayObject == null || replayQueue.Count == 0)
         {
-            Debug.LogError("Tried to play.. but no replayQueue like no objects to queue");
+           
             return false;
             
         }
-
-        bool hasMoreFrames = false;
-        if (replayQueue.Count != 0)
-        {
+        
             ReplayData data = replayQueue.Dequeue();
             replayObject.SetDataForFrame(data);
-            hasMoreFrames = true;
-        }
-        return hasMoreFrames;
+        
+        return true;
     }
+    public void TriggerDeath()
+{
+    if (replayObject == null) return;
+
+    Animator anim = replayObject.GetComponentInChildren<Animator>();
+    if (anim != null)
+    {
+        anim.SetFloat("Speed", 0f);
+        anim.SetTrigger("Dead");
+    }
+}
     public void InstantiateReplayObject(GameObject replayObjectPrefab)
     {
-        if (replayQueue.Count != 0)
-        {
-            ReplayData startingData = replayQueue.Peek();
-            this.replayObject = Object.Instantiate(replayObjectPrefab, startingData.position, Quaternion.identity).GetComponent<ReplayObject>();
-        }
+        Vector3 spawnPos = replayQueue.Count > 0 ? replayQueue.Peek().position : Vector3.zero;
+        replayObject = Object.Instantiate(replayObjectPrefab, spawnPos,Quaternion.identity).GetComponent<ReplayObject>();
     }
     public void DestroyReplayObjectIfExists()
     {
