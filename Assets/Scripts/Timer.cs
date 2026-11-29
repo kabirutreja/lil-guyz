@@ -6,6 +6,7 @@ using TMPro;
 
 public class Timer : MonoBehaviour
 {
+    //public float TurnBonus{get; private set;}
     public TextMeshProUGUI timertext;
     public float remainingTime;
     public bool isStarted= false;
@@ -18,6 +19,11 @@ public class Timer : MonoBehaviour
     GameManager.Instance.onPlayerRespawn += ResetTimer;
     GameManager.Instance.onRestartLevel += ResetTimer;
 }
+public void AddTime(float seconds)
+    {
+        remainingTime += seconds;
+        initialTime += seconds;
+    }
 
 private void OnDestroy()
 {
@@ -30,7 +36,7 @@ private void OnDestroy()
 
 public void ResetTimer()
 {
-    StopAllCoroutines();
+    //StopAllCoroutines();
     remainingTime = initialTime;
     isStarted = false;
 }

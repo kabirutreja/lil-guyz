@@ -6,9 +6,10 @@ using UnityEngine;
 public class Recorder : MonoBehaviour
 {
     [Header("Clone Lifetime")]
-    public int maxClones = 10;
+    //public int maxClones = 10;
     public float baseTime = 10f; // the main one
-    public float TimeDifference = 0.25f; // 0.5 would look too bad maybe
+    public float TimeDifference = 0.25f;
+    private float cloneBaseBonus = 0f; // 0.5 would look too bad maybe
 
 
     [Header("Prefab to instantiate")]
@@ -16,14 +17,34 @@ public class Recorder : MonoBehaviour
     public Timer timer;
     
     
+    
  public Queue<ReplayData> recordingQueue { get; private set;}
  private List<Recording> recordings;
  private bool isDoingReplay = true;
+ [Header("Turn settings")]
+public float turnDuration = 10f;
+public float lifetimeStep = 0.5f;
+public int maxRecordings = 10;
+
+private bool isRecording = true;
+private bool playbackStarted;
+private readonly List<ActiveClone> activeClones = new List<ActiveClone>();
+
+private class ActiveClone
+{
+    public Recording recording;
+    public float lifetime;
+    public float age;
+}
  private void Awake()
     {
         recordingQueue = new Queue<ReplayData>();
         recordings = new List<Recording>();
     }
+    public void AddCloneBonus(float seconds)
+{
+    cloneBaseBonus += seconds;
+}
     private void Start()
     {
         GameManager.Instance.onGoalReached += OnGoalReached;
@@ -36,50 +57,53 @@ public class Recorder : MonoBehaviour
     }
     
     private void OnGoalReached()
+{
+    isRecording = false;
+    ArchiveTurn();
+}
+private void ClearActiveClones()
+{
+    foreach (ActiveClone c in activeClones)
+        c.recording.DestroyReplayObjectIfExists();
+    activeClones.Clear();
+}
+
+private void ArchiveTurn()
+{
+    if (recordingQueue.Count > 0)
     {
-        isDoingReplay = false;
-        if (recordingQueue.Count > 0)
-        {
-            Recording completedTurn = new Recording(recordingQueue);
-            recordings.Add(completedTurn);
-            recordingQueue.Clear();
-        }
-        if (recordings.Count > maxClones)
-        {
-            recordings[0].DestroyReplayObjectIfExists();
-            recordings.RemoveAt(0);
-        }
-        //TODO WHEN THE PLAYER STARTS
-        //StartReplay();
+        recordings.Insert(0, new Recording(new Queue<ReplayData>(recordingQueue)));
+
+        while (recordings.Count > maxRecordings)
+            recordings.RemoveAt(recordings.Count - 1);
     }
+    recordingQueue.Clear();
+}
+
+private void SpawnClones()
+{
+    for (int i = 0; i < recordings.Count; i++)
+    {
+        Recording rec = recordings[i];
+        rec.InstantiateReplayObject(replayObjectPrefab);
+        rec.RestartFromBeginning();
+
+        activeClones.Add(new ActiveClone
+        {
+            recording = rec,
+            lifetime = turnDuration + cloneBaseBonus - lifetimeStep * (i + 1)
+        });
+    }
+}
     private void OnRestartLevel()
-    {
-        recordingQueue.Clear();
-        isDoingReplay = true;
-        int totalClones = recordings.Count;
-        for(int i = 0; i<totalClones; i++)
-        {
-            
-            Recording pastTurn = recordings[i];
-            pastTurn.DestroyReplayObjectIfExists();
-            pastTurn.RestartFromBeginning();
-            pastTurn.InstantiateReplayObject(replayObjectPrefab);
-            int ageRank = totalClones -i;
-            float cloneLifespan = baseTime - (ageRank * TimeDifference);
-            if(pastTurn.replayObject != null)
-            {
-                PlayerReplayObject cloneScript = pastTurn.replayObject.GetComponent<PlayerReplayObject>();
-            
-            
-            if (cloneScript != null)
-            {
-                cloneScript.SetupLifespan(cloneLifespan, timer);
-            }
-        }
-        }
-        //todo when the player ends run
-        //Reset();
-    }
+{
+    recordingQueue.Clear();
+    isRecording = true;
+    playbackStarted = false;
+    ClearActiveClones();
+    SpawnClones();
+}
+
     public void RecordReplayFrame(ReplayData data)
     {
         if (!isDoingReplay)
@@ -112,15 +136,10 @@ public class Recorder : MonoBehaviour
     }
     public void Reset()
     {
-        isDoingReplay = false;
         recordingQueue.Clear();
-        foreach(Recording recording in recordings)
-        {
-           recording.DestroyReplayObjectIfExists(); 
-        }
-        //TODO - reset the recoredr
-        
-        recordings = new List<Recording>();
+    ClearActiveClones();
+    recordings.Clear();
+    cloneBaseBonus = 0f;;
     }
     public void StartNewRecording()
     {
@@ -134,19 +153,22 @@ public class Recorder : MonoBehaviour
     }
     private void FixedUpdate()
     {
-        if (!timer.isStarted)
+        bool turnRunning = timer == null || timer.isStarted;
+    if (turnRunning) playbackStarted = true;
+    if (!playbackStarted) return;
+
+    for (int i = activeClones.Count - 1; i >= 0; i--)
+    {
+        ActiveClone c = activeClones[i];
+        c.age += Time.fixedDeltaTime;
+
+        c.recording.PlayNextFrame();
+
+        if (c.age >= c.lifetime)
         {
-            return;
+            c.recording.DestroyReplayObjectIfExists();
+            activeClones.RemoveAt(i);
         }
-        bool hasMoreFrames = false;
-        foreach(Recording recording in recordings)
-        {
-           hasMoreFrames = recording.PlayNextFrame(); 
-        }
-        //check if we finished
-        if (!hasMoreFrames)
-        {
-           // RestartReplay();
-        }
+    }
     }
 }
