@@ -140,7 +140,7 @@ public class playerMovement : MonoBehaviour
     moveVelocity = Vector2.zero;
     IsDead = false;
     deathThisFrame = false;
-    anim.ResetTrigger("Dead");
+    anim.SetTrigger("Dead");
     anim.Play("Idle",0,0f);
     anim.Update(0f);
     deathhandled = false;

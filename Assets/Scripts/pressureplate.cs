@@ -12,10 +12,14 @@ public class pressureplate : MonoBehaviour
     private Animator anim;
     public Animator animDoor;
     private int objectsOnPlate = 0;
+    private SpriteRenderer sp;
+    public Sprite np;
+    public Sprite p;
     private HashSet<Collider2D> activeColliders = new HashSet<Collider2D>();
     void Awake()
     {
         anim = GetComponent<Animator>();
+        sp = GetComponent<SpriteRenderer>();
     }
     private void Start()
     {
@@ -61,6 +65,12 @@ public class pressureplate : MonoBehaviour
             {
                 UpdatePlate();
             }
+            sp.sprite = p;
+
+        }
+        else
+        {
+            sp.sprite = np;
         }
     }
     private void UpdatePlate()
